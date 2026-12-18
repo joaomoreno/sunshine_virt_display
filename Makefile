@@ -2,7 +2,7 @@ REPO         := $(CURDIR)
 DEV_SERVICE  := sunshineVD-dev
 DEV_SVC_FILE := /etc/systemd/system/$(DEV_SERVICE).service
 
-.PHONY: dev-install dev-uninstall dev-start dev-stop dev-restart dev-logs dev-status install
+.PHONY: dev-install dev-uninstall dev-start dev-stop dev-restart dev-logs dev-status install uninstall
 
 # ── Development ──────────────────────────────────────────────────────────────
 
@@ -51,3 +51,6 @@ dev-status:
 
 install:
 	sudo ./install.sh
+
+uninstall:
+	sudo ./uninstall.sh

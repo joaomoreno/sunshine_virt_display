@@ -43,6 +43,7 @@ def _use_hyprland_safe_path(card_name: str) -> bool:
     return "nvidia" in _card_driver(card_name) and hyprland.available()
 
 
+
 def connect(width: int, height: int, refresh_rate: int, device: str | None = None) -> bool:
     """
     Connect a virtual display:

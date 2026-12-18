@@ -67,6 +67,20 @@ git pull
 sudo ./install.sh
 ```
 
+### Uninstalling
+
+To stop the daemon and completely remove the service and installed files:
+
+```bash
+sudo ./uninstall.sh
+```
+
+Or via Makefile:
+
+```bash
+make uninstall
+```
+
 ## Configure Sunshine
 
 The daemon listens on `/tmp/sunshineVD.sock`. Sunshine talks to it by writing comma-separated arguments to that socket.
@@ -94,6 +108,21 @@ sh -c "echo --connect,--width,${SUNSHINE_CLIENT_WIDTH},--height,${SUNSHINE_CLIEN
 # Undo Command
 sh -c "echo --disconnect | socat - UNIX-CONNECT:/tmp/sunshineVD.sock"
 ```
+
+### Flatpak Users
+
+If Sunshine is installed via Flatpak, prefix the commands with `flatpak-spawn --host` so Sunshine can execute `socat` on the host system (note: double quotes `"..."` are required so Sunshine expands environment variables inside Flatpak before passing to host):
+
+**Do Command:**
+```bash
+flatpak-spawn --host sh -c "echo --connect,--width,${SUNSHINE_CLIENT_WIDTH},--height,${SUNSHINE_CLIENT_HEIGHT},--refresh-rate,${SUNSHINE_CLIENT_FPS} | socat - UNIX-CONNECT:/tmp/sunshineVD.sock"
+```
+
+**Undo Command:**
+```bash
+flatpak-spawn --host sh -c "echo --disconnect | socat - UNIX-CONNECT:/tmp/sunshineVD.sock"
+```
+
 
 ### NVIDIA + Hyprland
 

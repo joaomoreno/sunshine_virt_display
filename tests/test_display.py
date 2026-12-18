@@ -341,7 +341,7 @@ class TestConnect:
 class TestDisconnect:
     def _write_state(self, path: Path, card: str, port: str, displays: list[str]) -> None:
         (path / "virt_display.state").write_text(
-            f"{card}\n{port}\n{','.join(displays)}"
+            f"{card}\n{port}\n{','.join(displays)}\n{path / 'edid_override'}"
         )
 
     def test_returns_false_when_no_state_file(self, tmp_path, capsys):
@@ -459,3 +459,4 @@ class TestDisconnect:
         assert result is True
         mock_restore.assert_called_once()
         mock_force.assert_not_called()
+

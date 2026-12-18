@@ -63,7 +63,7 @@ def get_connected_displays(card_name: str) -> list[str]:
             if status_file.exists():
                 try:
                     status = status_file.read_text().strip()
-                    if status == "connected":
+                    if status in ("connected", "on"):
                         port_name = display.name.replace(f"{card_name}-", "")
                         connected.append(port_name)
                 except Exception:

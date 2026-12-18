@@ -305,41 +305,92 @@ def _dbus_listener() -> None:
 # Command dispatch
 # ---------------------------------------------------------------------------
 
+DEFAULT_WIDTH = 1920
+DEFAULT_HEIGHT = 1080
+DEFAULT_REFRESH_RATE = 60
+
+
+KNOWN_FLAGS = {"--connect", "--disconnect", "--width", "--height", "--refresh-rate", "-d", "--device"}
+
+
 def _make_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="sunshineVD")
     p.add_argument("--connect", action="store_true")
     p.add_argument("--disconnect", action="store_true")
     p.add_argument("--width", type=int)
     p.add_argument("--height", type=int)
-    p.add_argument("--refresh-rate", type=int, default=60)
+    p.add_argument("--refresh-rate", type=int)
     p.add_argument("-d", "--device", type=str, default=None)
     return p
 
 
+def _sanitize_args(args: list[str]) -> list[str]:
+    """
+    Sanitize incoming socket command arguments.
+    Handles empty strings resulting from unpopulated Sunshine environment variables
+    (e.g., --width, '', --height, '', --refresh-rate, '').
+    """
+    sanitized = []
+    i = 0
+    while i < len(args):
+        arg = args[i].strip()
+        if not arg:
+            i += 1
+            continue
+
+        if arg in ("--width", "--height", "--refresh-rate", "-d", "--device"):
+            if i + 1 < len(args):
+                val = args[i + 1].strip()
+                if val in KNOWN_FLAGS:
+                    i += 1
+                    continue
+
+                if arg in ("--width", "--height", "--refresh-rate"):
+                    try:
+                        v_int = int(val)
+                        if v_int > 0:
+                            sanitized.extend([arg, str(v_int)])
+                    except ValueError:
+                        pass
+                elif val:
+                    sanitized.extend([arg, val])
+                i += 2
+                continue
+            i += 1
+            continue
+
+        sanitized.append(arg)
+        i += 1
+
+    return sanitized
+
+
 def _handle_command(args: list[str]) -> None:
+    sanitized = _sanitize_args(args)
     try:
-        parsed = _make_parser().parse_args(args)
+        parsed = _make_parser().parse_args(sanitized)
     except SystemExit:
-        log.warning("Could not parse command: %s", args)
+        log.warning("Could not parse command: %s (sanitized: %s)", args, sanitized)
         return
 
     if parsed.connect:
-        if not parsed.width or not parsed.height:
-            log.error("--connect requires --width and --height")
-            return
+        width = parsed.width if parsed.width is not None else DEFAULT_WIDTH
+        height = parsed.height if parsed.height is not None else DEFAULT_HEIGHT
+        refresh_rate = parsed.refresh_rate if parsed.refresh_rate is not None else DEFAULT_REFRESH_RATE
+
         log.info(
-            "Connecting virtual display: %dx%d@%d", parsed.width, parsed.height, parsed.refresh_rate
+            "Connecting virtual display: %dx%d@%d", width, height, refresh_rate
         )
         ok = display.connect(
-            parsed.width, parsed.height, parsed.refresh_rate, device=parsed.device
+            width, height, refresh_rate, device=parsed.device
         )
         with _lock:
             if ok:
                 _state["connected"] = True
                 _state["connect_args"] = (
-                    parsed.width,
-                    parsed.height,
-                    parsed.refresh_rate,
+                    width,
+                    height,
+                    refresh_rate,
                     parsed.device,
                 )
             else:
@@ -367,6 +418,7 @@ def _handle_command(args: list[str]) -> None:
 
     else:
         log.warning("Received command with neither --connect nor --disconnect: %s", args)
+
 
 
 # ---------------------------------------------------------------------------
